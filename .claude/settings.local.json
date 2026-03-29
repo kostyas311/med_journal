@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \"import sys; data=sys.stdin.buffer.read\\(\\); sys.stdout.buffer.write\\(data\\)\")",
+      "Bash(mkdir -p \"C:/Users/S/Documents/AI/medicine/apps/mobile/app/journal/entry/[id]\")",
+      "Bash(cp \"C:/Users/S/Documents/AI/medicine/apps/mobile/app/journal/entry/[id].tsx\" \"C:/Users/S/Documents/AI/medicine/apps/mobile/app/journal/entry/[id]/index.tsx\")",
+      "Bash(rm \"C:/Users/S/Documents/AI/medicine/apps/mobile/app/journal/entry/[id].tsx\")",
+      "Bash(npm --version)",
+      "Bash(pnpm --version)",
+      "Bash(docker --version)",
+      "Bash(psql --version)",
+      "Bash(where node:*)",
+      "Bash(where npm:*)",
+      "Bash(where git:*)",
+      "Bash(npm install:*)",
+      "Bash(npx pnpm:*)",
+      "Bash(where \"psql\")",
+      "Bash(where \"pg_ctl\")",
+      "Read(//c/Program Files/**)",
+      "Bash(where winget:*)",
+      "Bash(where choco:*)",
+      "Bash(where scoop:*)",
+      "Bash(winget install:*)",
+      "Bash(pnpm install:*)",
+      "Bash(\"/C/Program Files/PostgreSQL/16/bin/pg_ctl\" status -D \"/C/Program Files/PostgreSQL/16/data\" 2>&1)",
+      "Bash(sc query:*)",
+      "Bash(\"/C/Program Files/PostgreSQL/16/bin/psql\" -U postgres -c \"SELECT version\\(\\);\" 2>&1)",
+      "Bash(PGPASSWORD=postgres \"/C/Program Files/PostgreSQL/16/bin/psql\" -U postgres -c \"CREATE DATABASE medjournal_dev;\" 2>&1)",
+      "Bash(pnpm db:generate)",
+      "Bash(pnpm db:migrate)",
+      "Bash(pnpm db:seed)",
+      "Bash(curl:*)",
+      "Bash(ipconfig)",
+      "Bash(powershell -command \"Get-NetIPAddress -AddressFamily IPv4 | Select-Object IPAddress, InterfaceAlias | Format-Table -AutoSize\" 2>&1)",
+      "Bash(python3:*)"
+    ]
+  }
+}

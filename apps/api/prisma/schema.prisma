@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  ADMIN
+}
+
+enum EntryStatus {
+  DRAFT
+  QUEUED
+  SYNCED
+  SYNC_ERROR
+  CONFLICT
+}
+
+enum JournalType {
+  CLEANING
+  GENERAL_CLEANING
+  LAMP
+  TEMP_HUMIDITY
+  REFRIGERATION
+  ALCOHOL
+  WASTE
+  EMERGENCY
+}
+
+enum EquipmentType {
+  refrigerator
+  uv_lamp
+  other
+}
+
+model User {
+  id          String    @id @default(uuid())
+  email       String    @unique
+  name        String
+  passwordHash String   @map("password_hash")
+  role        Role      @default(EMPLOYEE)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  lastLogin   DateTime? @map("last_login")
+
+  entries       JournalEntry[]   @relation("PerformedBy")
+  revisions     EntryRevision[]  @relation("ChangedBy")
+  cancellations JournalEntry[]   @relation("CancelledBy")
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  tokenHash String   @map("token_hash")
+  deviceId  String?  @map("device_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  isRevoked Boolean  @default(false) @map("is_revoked")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Location {
+  id          String   @id @default(uuid())
+  name        String
+  code        String?  @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  entries   JournalEntry[]
+  equipment Equipment[]
+
+  @@map("locations")
+}
+
+model Equipment {
+  id         String        @id @default(uuid())
+  name       String
+  locationId String        @map("location_id")
+  type       EquipmentType
+  serialNo   String?       @map("serial_no")
+  isActive   Boolean       @default(true) @map("is_active")
+  metadata   Json?         // lamp type, resource hours, fridge thermometer count, etc.
+
+  location Location       @relation(fields: [locationId], references: [id])
+  entries  JournalEntry[]
+
+  @@map("equipment")
+}
+
+model JournalTemplate {
+  id               String      @id @default(uuid())
+  type             JournalType
+  name             String
+  description      String?
+  version          Int         @default(1)
+  fields           Json        // FieldDefinition[]
+  isActive         Boolean     @default(true) @map("is_active")
+  requiresLocation Boolean     @default(true) @map("requires_location")
+  requiresEquipment Boolean    @default(false) @map("requires_equipment")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  entries JournalEntry[]
+
+  @@map("journal_templates")
+}
+
+model JournalEntry {
+  id              String      @id @default(uuid())
+  localId         String      @unique @map("local_id")
+  templateId      String      @map("template_id")
+  locationId      String      @map("location_id")
+  equipmentId     String?     @map("equipment_id")
+  performedById   String      @map("performed_by_id")
+  data            Json
+  status          EntryStatus @default(SYNCED)
+  isCancelled     Boolean     @default(false) @map("is_cancelled")
+  cancelledById   String?     @map("cancelled_by_id")
+  cancelledAt     DateTime?   @map("cancelled_at")
+  createdAt       DateTime    @map("created_at")  // фактическое время записи (с клиента)
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  syncedAt        DateTime?   @map("synced_at")
+  serverVersion   Int         @default(1) @map("server_version")
+
+  template    JournalTemplate @relation(fields: [templateId], references: [id])
+  location    Location        @relation(fields: [locationId], references: [id])
+  equipment   Equipment?      @relation(fields: [equipmentId], references: [id])
+  performedBy User            @relation("PerformedBy", fields: [performedById], references: [id])
+  cancelledBy User?           @relation("CancelledBy", fields: [cancelledById], references: [id])
+  revisions   EntryRevision[]
+
+  @@index([templateId])
+  @@index([locationId])
+  @@index([performedById])
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+  @@index([templateId, locationId, createdAt(sort: Desc)])
+
+  @@map("journal_entries")
+}
+
+model EntryRevision {
+  id          String   @id @default(uuid())
+  entryId     String   @map("entry_id")
+  revision    Int
+  dataBefore  Json     @map("data_before")
+  dataAfter   Json     @map("data_after")
+  changedById String   @map("changed_by_id")
+  changedAt   DateTime @default(now()) @map("changed_at")
+  reason      String?
+
+  entry     JournalEntry @relation(fields: [entryId], references: [id])
+  changedBy User         @relation("ChangedBy", fields: [changedById], references: [id])
+
+  @@map("entry_revisions")
+}
